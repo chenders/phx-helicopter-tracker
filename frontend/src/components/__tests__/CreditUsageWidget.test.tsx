@@ -1,7 +1,8 @@
 import React from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import '@testing-library/jest-dom';
 import CreditUsageWidget from '../CreditUsageWidget';
 
 describe('CreditUsageWidget Component', () => {
@@ -18,6 +19,9 @@ describe('CreditUsageWidget Component', () => {
   });
 
   afterEach(() => {
+    cleanup();
+    queryClient.clear();
+    vi.useRealTimers();
     vi.clearAllMocks();
   });
 
@@ -44,7 +48,7 @@ describe('CreditUsageWidget Component', () => {
     
     renderComponent();
     
-    expect(screen.getByTestId('loading-skeleton')).toBeInTheDocument();
+    expect(document.querySelector('.animate-pulse')).toBeInTheDocument();
   });
 
   test('displays credit usage data correctly', async () => {
@@ -60,7 +64,7 @@ describe('CreditUsageWidget Component', () => {
       expect(screen.getByText('15,000 / 60,000')).toBeInTheDocument();
       expect(screen.getByText('25.0%')).toBeInTheDocument();
       expect(screen.getByText('45,000')).toBeInTheDocument();
-      expect(screen.getByText('500')).toBeInTheDocument();
+      expect(screen.getAllByText('500')).toHaveLength(2);
     });
   });
 
@@ -77,7 +81,7 @@ describe('CreditUsageWidget Component', () => {
       expect(percentageElement.closest('div')).toHaveClass('text-green-600', 'bg-green-100');
     });
 
-    const progressBar = screen.getByRole('progressbar');
+    const progressBar = document.querySelector('.overflow-hidden > div');
     expect(progressBar).toHaveClass('bg-green-500');
   });
 
@@ -101,7 +105,7 @@ describe('CreditUsageWidget Component', () => {
       expect(percentageElement.closest('div')).toHaveClass('text-yellow-600', 'bg-yellow-100');
     });
 
-    const progressBar = screen.getByRole('progressbar');
+    const progressBar = document.querySelector('.overflow-hidden > div');
     expect(progressBar).toHaveClass('bg-yellow-500');
   });
 
@@ -128,7 +132,7 @@ describe('CreditUsageWidget Component', () => {
       expect(screen.getByText(/Critical: Credit limit nearly exhausted/)).toBeInTheDocument();
     });
 
-    const progressBar = screen.getByRole('progressbar');
+    const progressBar = document.querySelector('.overflow-hidden > div');
     expect(progressBar).toHaveClass('bg-red-500');
   });
 
@@ -160,7 +164,7 @@ describe('CreditUsageWidget Component', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Unable to load credit usage')).toBeInTheDocument();
-      expect(screen.getByTestId('error-icon')).toBeInTheDocument();
+      expect(document.querySelector('.text-red-500 svg')).toBeInTheDocument();
     });
   });
 
@@ -174,19 +178,15 @@ describe('CreditUsageWidget Component', () => {
 
     renderComponent();
 
-    // Initial load
-    await waitFor(() => {
-      expect(global.fetch).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
     });
+    expect(global.fetch).toHaveBeenCalledTimes(1);
 
-    // Advance 60 seconds
-    vi.advanceTimersByTime(60000);
-
-    await waitFor(() => {
-      expect(global.fetch).toHaveBeenCalledTimes(2);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(60000);
     });
-
-    vi.useRealTimers();
+    expect(global.fetch).toHaveBeenCalledTimes(2);
   });
 
   test('formats large numbers with commas', async () => {
@@ -239,7 +239,7 @@ describe('CreditUsageWidget Component', () => {
     renderComponent();
 
     await waitFor(() => {
-      const progressBar = screen.getByRole('progressbar');
+      const progressBar = document.querySelector('.overflow-hidden > div');
       expect(progressBar).toHaveStyle({ width: '75%' });
     });
   });
@@ -260,7 +260,7 @@ describe('CreditUsageWidget Component', () => {
     renderComponent();
 
     await waitFor(() => {
-      const progressBar = screen.getByRole('progressbar');
+      const progressBar = document.querySelector('.overflow-hidden > div');
       expect(progressBar).toHaveStyle({ width: '100%' });
     });
   });

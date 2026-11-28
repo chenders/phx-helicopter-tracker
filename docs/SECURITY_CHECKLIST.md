@@ -1,99 +1,45 @@
-# Security Checklist for Public Repository
+# Public-repository security checklist
 
-## ✅ Completed Security Improvements
+This repository is already **public**. The previous checklist asserted cleanup and
+public-readiness that the 2026-11-27 scan did not support. Use
+[the scan findings](pii-phi-secrets-scan.md) and
+[the rotation/deployment runbook](security-remediation.md), not historical checkboxes,
+as evidence.
 
-### 1. Environment Variables
-- [x] Moved all hardcoded credentials to `.env` files
-- [x] Created `.env.example` templates with placeholder values
-- [x] Ensured `.env` files are in `.gitignore`
-- [x] Updated `docker-compose.yml` to use environment variables
-- [x] Added Broadcastify credentials to environment config
+## Source cleanup on the remediation branch
 
-### 2. Test Files
-- [x] Updated test files to read credentials from environment variables
-- [x] Created `test_config.py` for centralized test configuration
-- [x] Removed hardcoded passwords from:
-  - `test_broadcastify_*.py` files
-  - `check_archive_structure.py`
-  - `test_premium_*.py` files
-  - `test_download_final.py`
-  - `app/workers/radio_tasks.py`
+- [x] Remove Broadcastify credential literals and credential-bearing logs.
+- [x] Remove hardcoded Cesium token fallback and credential-bearing README link.
+- [x] Require explicit database URLs and a non-placeholder signing secret.
+- [x] Replace operational Compose database/signing defaults with required variables.
+- [x] Keep `.env`, hashes, private replacements, backups and virtual environments ignored.
+- [x] Preserve original personal-location reports privately with a verified manifest;
+  label public redacted derivatives and keep raw flight evidence unchanged.
+- [x] Add isolated security regression tests and a redacted secret-scanning gate.
 
-### 3. Machine-Specific Configurations
-- [x] Removed `setup_hosts.sh` (machine-specific)
-- [x] Updated `frontend/vite.config.ts` to allow all hosts
-- [x] Changed default hostnames from "middledude" to "localhost"
-- [x] Added `APP_HOSTNAME` environment variable for configuration
-- [x] Updated `CLAUDE.md` documentation to use localhost
+These checkboxes describe **local source changes**, not a deployed fix or revoked token.
 
-### 4. Docker Security
-- [x] Removed hardcoded API keys from `docker-compose.yml`
-- [x] Changed Flower unauthenticated API to false by default
-- [x] Removed Redis insecure configuration (bind 0.0.0.0, protected-mode no)
+## Provider and deployment verification
 
-## ⚠️ Important Actions Before Making Public
+- [ ] Revoke/replace exposed Broadcastify password; review prior credential-bearing logs.
+- [ ] Revoke/replace Cesium token and verify scopes, quotas and URL restrictions.
+- [ ] Verify/revoke historical Google key and restrict any replacement.
+- [ ] Rotate deployed basic-auth credential; verify intended proxy authentication.
+- [ ] Back up/verify evidence, coordinate database role-password and all client updates.
+- [ ] Install fresh signing secret consistently; handle invalidated sessions.
+- [ ] Deploy reviewed changes and verify API, radio, 3D and authentication behavior.
+- [ ] Record completion evidence without including secret values.
 
-### 1. **IMMEDIATELY REVOKE AND REGENERATE:**
-- [ ] Google Maps API Key
-- [ ] FlightRadar24 API Keys (both production and sandbox)
-- [ ] Broadcastify account credentials
-- [ ] Any other exposed API keys
+No real FR24 key exposure was confirmed by this scan. Rotate it if further evidence
+shows exposure, not merely because an old checklist prescribed blanket rotation.
 
-### 2. **Review Git History:**
-- [ ] Consider using `git filter-repo` or BFG Repo-Cleaner to remove sensitive data from history
-- [ ] Or create a fresh repository with clean history
+## Publication/history
 
-### 3. **Update Production Configuration:**
-- [ ] Generate a strong `SECRET_KEY` for production
-- [ ] Use strong database passwords (not postgres/postgres)
-- [ ] Enable Redis authentication
-- [ ] Add authentication to Flower monitoring
+- [ ] Independent review has no unresolved actionable findings.
+- [ ] Tests, secret gate and hosted branch protections pass.
+- [ ] PR targets `dev`; reviewed head matches the final review evidence.
+- [ ] Decide coordinated history strategy after rotation. Normal source cleanup does
+  not remove public historical versions, forks or caches.
 
-### 4. **Final Checks:**
-- [ ] Remove any `.log` files from the repository
-- [ ] Delete test data files with real information
-- [ ] Review all configuration files for personal information
-- [ ] Ensure no personal email addresses remain in code
-
-## 📝 Configuration Files Created
-
-### `.env.example` (Root)
-- Template for main environment configuration
-- All sensitive values replaced with placeholders
-
-### `backend/.env.example`
-- Backend-specific configuration template
-- Includes Broadcastify credentials placeholders
-
-### `frontend/.env.example`
-- Frontend configuration template
-- Google Maps API key placeholder
-
-### `backend/test_config.py`
-- Centralized test configuration
-- Reads credentials from environment variables
-- Includes validation functions
-
-## 🔒 Security Best Practices Implemented
-
-1. **Separation of Concerns**: Credentials separated from code
-2. **Environment-Based Configuration**: All secrets in environment variables
-3. **Template Files**: `.env.example` files show required variables without exposing values
-4. **Secure Defaults**: Services configured with security in mind
-5. **No Hardcoded Secrets**: All hardcoded values moved to configuration
-
-## 📋 Remaining Recommendations
-
-1. **Strong Passwords**: Generate cryptographically secure passwords for production
-2. **API Key Rotation**: Implement regular key rotation policy
-3. **Access Controls**: Limit API key permissions to minimum required
-4. **Monitoring**: Set up alerts for suspicious API usage
-5. **Documentation**: Update README with setup instructions using `.env.example`
-
-## 🚀 Ready for Public Repository
-
-Once the above actions are completed, this codebase will be ready for public sharing with:
-- No exposed credentials
-- Secure default configurations
-- Clear setup documentation
-- Professional security practices
+Never delete evidence or PostgreSQL volumes as security “cleanup.” Never claim a
+repository is secret-free or PHI-free based solely on automated detection.

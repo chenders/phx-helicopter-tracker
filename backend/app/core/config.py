@@ -1,23 +1,20 @@
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings
 from typing import List, Optional
-import os
 
 
 class Settings(BaseSettings):
     # Application settings
     DEBUG: bool = False
-    SECRET_KEY: str = "change_this_in_production"
+    SECRET_KEY: str = Field(repr=False)
     LOG_LEVEL: str = "INFO"
 
     # Broadcastify
-    BROADCASTIFY_USERNAME: Optional[str] = "chris@waitingforthefuture.org"
-    BROADCASTIFY_PASSWORD: Optional[str] = "qjt4KRC_mem4rqu8brg"
+    BROADCASTIFY_USERNAME: Optional[str] = Field(default=None, repr=False)
+    BROADCASTIFY_PASSWORD: Optional[str] = Field(default=None, repr=False)
 
     # Database settings
-    DATABASE_URL: str = (
-        "postgresql://postgres:postgres@localhost:5433/phoenix_helicopters"
-    )
+    DATABASE_URL: str = Field(repr=False)
 
     # Redis settings
     REDIS_URL: str = "redis://localhost:6380"
@@ -66,6 +63,32 @@ class Settings(BaseSettings):
     # Flight cost analysis (per hour)
     HELICOPTER_COST_PER_HOUR: float = 2160.0
 
+    @field_validator("SECRET_KEY")
+    @classmethod
+    def validate_secret_key(cls, value: str) -> str:
+        if len(value) < 32 or any(
+            marker in value.lower()
+            for marker in (
+                "change_this",
+                "change_me",
+                "change_in_production",
+                "your_secret",
+                "dev_secret",
+                "test-secret",
+            )
+        ):
+            raise ValueError(
+                "SECRET_KEY must be a randomly generated value of at least 32 characters"
+            )
+        return value
+
+    @field_validator("DATABASE_URL")
+    @classmethod
+    def validate_database_url(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("DATABASE_URL must be configured explicitly")
+        return value
+
     @field_validator("BACKEND_CORS_ORIGINS", mode="before")
     @classmethod
     def assemble_cors_origins(cls, v):
@@ -82,7 +105,12 @@ class Settings(BaseSettings):
             return [i.strip() for i in v.split(",")]
         return v
 
-    model_config = {"env_file": ".env", "case_sensitive": True}
+    model_config = {
+        "env_file": ".env",
+        "case_sensitive": True,
+        "hide_input_in_errors": True,
+    }
 
 
-settings = Settings()
+# BaseSettings supplies required values from the environment at runtime.
+settings = Settings()  # pyright: ignore[reportCallIssue]

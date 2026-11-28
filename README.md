@@ -2,7 +2,11 @@
 
 **Real-time tracking and analysis of Phoenix Police Department helicopter surveillance operations**
 
-🔗 **Live Demo**: [https://helos.maxandbramble.org](https://helos:phx@helos.maxandbramble.org)  
+🔗 **Live Demo**: [https://helos.maxandbramble.org](https://helos.maxandbramble.org)
+
+**Security setup:** read [the remediation/runbook](docs/security-remediation.md)
+ before deploying. Database URLs, a random signing secret, and a restricted Cesium
+ token must be supplied explicitly; there are no credential fallbacks.
 
 ## 🎯 Project Mission
 
@@ -58,18 +62,27 @@ git clone https://github.com/yourusername/phx-helicopter-tracker.git
 cd phx-helicopter-tracker
 
 # Configure environment
-cp backend/.env.example backend/.env
-# Edit backend/.env with your API keys
+cp .env.example .env
+# Configure root .env: POSTGRES_PASSWORD, DOCKER_DATABASE_URL, SECRET_KEY,
+# and provider keys. Generate a random signing secret of at least 32 characters.
+# Supply a restricted VITE_CESIUM_API_KEY for the 3D view.
+# Existing PostgreSQL volumes keep their password until the role is rotated.
+# See docs/security-remediation.md before updating an existing deployment.
+docker compose config --quiet
 
 # Start all services
 docker compose up -d
 
 # Initialize database
-docker exec phx-helicopter-tracker-backend-1 alembic upgrade head
+docker compose exec backend alembic upgrade head
 
 # View logs
 docker compose logs -f
 ```
+
+For non-Docker development, use `backend/.env.example` as `backend/.env`
+and set `DATABASE_URL` and a random `SECRET_KEY` before startup or Alembic.
+Alembic imports application models and therefore requires both variables.
 
 ### Deploying updates
 

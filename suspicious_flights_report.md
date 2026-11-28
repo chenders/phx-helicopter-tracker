@@ -1,7 +1,11 @@
-# Suspicious Helicopter Flights Near 1434 E Rose Ln, Phoenix, AZ 85014
+# Suspicious Helicopter Flights Near a Private Residential Target
+
+> Public redacted derivative: the original report is preserved privately with a
+> SHA-256 evidence manifest. Target details are withheld; analytical values below
+> are unchanged. This copy is not the unmodified original exhibit.
 
 This report identifies helicopter flights that exhibited suspicious hovering, circling, or positioning behavior before
-entering a 0.5-mile radius around the target address (33.4942°N, 112.0556°W).
+entering a 0.5-mile radius around a private target [address and precise coordinates withheld].
 
 ## Analysis Methodology
 

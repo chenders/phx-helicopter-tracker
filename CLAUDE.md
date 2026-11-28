@@ -238,7 +238,25 @@ Repo-specific gotchas drawn from real bugs. Check a diff against these before op
    one but not the others is a bug. The pre-PR reviewer agents
    (`.claude/agents/*-pre-pr-reviewer.md`) encode the same checklist — update them too.
 
+## Credential and privacy prevention
+
+- Never hardcode credential fallbacks or log login payloads. Require explicit database
+  configuration and random signing secrets; browser-visible tokens need provider restrictions.
+- Stage new files by name, then run `python3 scripts/check_secrets.py` (Gitleaks required)
+  before committing; it scans exact index blobs. Run `--source checkout` on HEAD before push
+  and in CI. Fail closed without printing source on parse errors. Source cleanup is not rotation.
+- Keep private credential bundles and redaction originals outside container-mounted backup
+  trees. Test completed environment templates and migration imports when requiring new settings.
+- Preserve originals with `scripts/evidence_manifest.py` before making public redacted
+  derivatives. Never rewrite shared history or mutate evidence as incidental cleanup.
+
+- All synthetic Git tests must share an isolation fixture that clears inherited `GIT_*`
+  routing/configuration and disables signing/hooks; test it under hostile Git variables.
+
 ## Environment Setup
 
-Copy `backend/.env.example` to `backend/.env` and configure: `DATABASE_URL`,
-`SECRET_KEY`, `BACKEND_CORS_ORIGINS`, plus FR24 / Broadcastify / Google credentials.
+Read `docs/security-remediation.md`. Compose uses the ignored root `.env` with
+`POSTGRES_PASSWORD`, `DOCKER_DATABASE_URL`, `SECRET_KEY`, and `VITE_CESIUM_API_KEY`.
+Non-Docker backend uses `backend/.env` with explicit `DATABASE_URL` and a randomly
+generated `SECRET_KEY`, plus optional FR24 / Broadcastify / Google credentials.
+Changing Compose password variables does not rotate an existing PostgreSQL role.

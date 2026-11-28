@@ -4,7 +4,6 @@ Update ground elevation for flight positions using Google Maps Elevation API
 or use Phoenix area average elevation as fallback
 """
 
-import asyncio
 import os
 import sys
 from pathlib import Path
@@ -12,16 +11,10 @@ from pathlib import Path
 # Add backend to path
 sys.path.append(str(Path(__file__).parent.parent))
 
-from sqlalchemy import create_engine, text, update
-from sqlalchemy.orm import Session
-import requests
-from typing import List, Tuple
-import time
+from sqlalchemy import create_engine, text
 
 # Database connection
-DATABASE_URL = os.getenv(
-    "DATABASE_URL", "postgresql://postgres:postgres@db:5432/phoenix_helicopters"
-)
+DATABASE_URL = os.environ["DATABASE_URL"]
 
 # Phoenix area elevation data (feet above sea level)
 # Based on USGS topographical data for Phoenix metro area
@@ -210,6 +203,9 @@ def verify_update(flight_id: int):
         )
 
         stats = result.fetchone()
+        if stats is None or not stats.positions_with_elevation:
+            print("No elevation data available for this flight.")
+            return
 
         print("\n📊 Elevation Update Statistics:")
         print(f"  Total positions: {stats.total_positions}")

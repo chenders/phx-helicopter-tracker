@@ -49,7 +49,6 @@ jobs:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/test_db
       TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/test_db
       REDIS_URL: redis://localhost:6379/0
-      SECRET_KEY: test-secret-key-for-ci
       ENVIRONMENT: test
       # FR24 in sandbox for tests (never production); a dummy key is enough.
       FR24_API_ENVIRONMENT: sandbox
@@ -74,6 +73,17 @@ jobs:
           pip install -r "$RUNNER_TEMP/reqs-ci.txt"
           # Quality tools (versions pinned where CI relied on them).
           pip install black==23.10.1 ruff==0.1.5 mypy bandit pip-audit
+
+      - name: Generate ephemeral test signing secret
+        run: |
+          python - <<'PY'
+          import os, secrets
+          with open(os.environ['GITHUB_ENV'], 'a') as output:
+              output.write('SECRET_KEY=' + secrets.token_urlsafe(48) + '\n')
+          PY
+
+      - name: Isolated security regressions (no database)
+        run: python -m pytest backend/security_tests -q -o addopts=
 
       - name: Quality gates (parallel)
         # ruff + black + pytest block the build; mypy + bandit + pip-audit are advisory.

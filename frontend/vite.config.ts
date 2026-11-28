@@ -32,6 +32,12 @@ export default defineConfig({
   },
   build: {
     outDir: 'dist',
-    sourcemap: true,
+    sourcemap: false,
+    rollupOptions: {
+      input: {
+        main: path.resolve(__dirname, 'index.html'),
+        flightDemo: path.resolve(__dirname, '3dtest.html'),
+      },
+    },
   },
 })

@@ -10,6 +10,14 @@ RUN npm ci
 # Copy source code
 COPY . .
 
+# Browser-visible tokens must be restricted in their provider accounts.
+ARG VITE_GOOGLE_MAPS_API_KEY
+ARG VITE_GOOGLE_TILES_API_KEY
+ARG VITE_CESIUM_API_KEY
+ENV VITE_GOOGLE_MAPS_API_KEY=${VITE_GOOGLE_MAPS_API_KEY} \
+    VITE_GOOGLE_TILES_API_KEY=${VITE_GOOGLE_TILES_API_KEY} \
+    VITE_CESIUM_API_KEY=${VITE_CESIUM_API_KEY}
+
 # Build the application
 RUN npm run build
 
