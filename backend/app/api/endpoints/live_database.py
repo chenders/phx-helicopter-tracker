@@ -2,17 +2,18 @@
 Live tracking endpoints using database data
 No FR24 API calls - uses data collected by the complete flight tracking system
 """
+
 from typing import List, Optional, Dict, Any
 from datetime import datetime, timezone, timedelta
 from fastapi import APIRouter, Depends, Query, HTTPException
 from sqlalchemy.orm import Session
-from sqlalchemy import and_, or_, func, desc
+from sqlalchemy import func, desc
 
 from app.api.deps import get_db
 from app.models.flight_logs import FlightLog
 from app.models.flight_positions import FlightPosition  # Use PostGIS-enabled model
 from app.models.aircraft import Aircraft
-from app.schemas.tracking import LiveTrackingData
+from app.schemas.tracking import LiveTrackingData, TrackingSource
 
 import logging
 
@@ -104,36 +105,29 @@ async def get_live_tracking_from_database(
         # Determine surveillance status
         is_hovering = position.is_hovering or False
         is_circling = position.is_circling or False
-        is_surveillance = (
-            is_hovering
-            or is_circling
-            or (position.altitude_feet and position.altitude_feet < 1500)
-            or (
-                flight_log.surveillance_likelihood
-                and flight_log.surveillance_likelihood > 0.5
-            )
-        )
 
         # Create tracking data
         tracking_data = LiveTrackingData(
             aircraft_registration=aircraft.registration,
-            aircraft_id=aircraft.id,
-            flight_log_id=flight_log.id,
+            icao_code=aircraft.icao_code,
+            callsign=flight_log.callsign,
             latitude=position.latitude,
             longitude=position.longitude,
             altitude_feet=position.altitude_feet,
             ground_speed_knots=position.ground_speed_knots,
             track_degrees=position.track_degrees,
             vertical_rate=position.vertical_rate,
-            timestamp=position.timestamp.isoformat(),
+            timestamp=position.timestamp,
             is_phoenix_pd=aircraft.is_phoenix_pd,
-            is_active=time_since_last <= 10,
             is_hovering=is_hovering,
             is_circling=is_circling,
             over_residential=position.neighborhood is not None,
             privacy_concern=position.altitude_privacy_concern or False,
-            data_source="database",
+            data_source=TrackingSource.DATABASE,
             raw_data={
+                "aircraft_id": aircraft.id,
+                "flight_log_id": flight_log.id,
+                "is_active": time_since_last <= 10,
                 "flight_path": aircraft_paths.get(reg, []),
                 "position_count": len(aircraft_paths.get(reg, [])),
                 "flight_duration_minutes": flight_log.flight_duration_minutes,
@@ -230,46 +224,22 @@ async def get_live_tracking_stats(db: Session = Depends(get_db)) -> Dict[str, An
     }
 
 
-@router.post("/force-api-update")
+@router.post(
+    "/force-api-update",
+    status_code=503,
+    response_description="Forced updates unavailable; no API request is made",
+)
 async def force_api_update(
     db: Session = Depends(get_db),
     registration: Optional[str] = Query(
         None, description="Specific aircraft to update"
     ),
 ) -> Dict[str, Any]:
-    """
-    Force an immediate API update for emergency tracking
-    This should be used sparingly as it consumes API credits
-    """
-    from app.services.fr24_official_api import fr24_official_api
-    from app.services.fr24_rate_limiter import fr24_rate_limiter
-
-    # Check rate limits
-    can_request, reason = fr24_rate_limiter.can_make_request()
-    if not can_request:
-        raise HTTPException(status_code=429, detail=f"Rate limit exceeded: {reason}")
-
-    try:
-        if registration:
-            # Get specific aircraft
-            positions = fr24_official_api.get_aircraft_positions([registration])
-            message = f"Forced update for {registration}"
-        else:
-            # Get all Phoenix PD aircraft
-            positions = fr24_official_api.get_phoenix_pd_live()
-            message = "Forced update for all Phoenix PD aircraft"
-
-        # The positions would need to be saved to database here
-        # For now, just return the count
-
-        return {
-            "success": True,
-            "message": message,
-            "positions_found": len(positions) if positions else 0,
-            "api_credits_used": 1,
-            "timestamp": datetime.now(timezone.utc).isoformat(),
-        }
-
-    except Exception as e:
-        logger.error(f"Force update failed: {e}")
-        raise HTTPException(status_code=500, detail=f"Update failed: {str(e)}")
+    """Fail closed until fresh lookup, shared accounting and persistence are supported."""
+    # The legacy wrapper may return cache or swallow provider failures and bypass
+    # shared accounting. Never claim an update or a known credit charge from it.
+    raise HTTPException(
+        status_code=503,
+        detail="Forced updates are unavailable until fresh, rate-accounted lookup "
+        "and database persistence are supported. No API request was made.",
+    )
