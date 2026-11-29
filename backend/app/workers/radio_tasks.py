@@ -1,31 +1,24 @@
 """
 Celery tasks for radio archive downloading and transcription
 """
-import os
-import re
+
 import json
 import time
 import logging
 import requests
-import random
 from datetime import datetime, timedelta
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, cast
 from pathlib import Path
-from bs4 import BeautifulSoup
-from celery import current_task
+from celery import current_task, Task
 
 from app.workers.celery_app import celery_app
-from app.db.database import SessionLocal
 from app.core.config import settings
 
 logger = logging.getLogger(__name__)
+# Celery exposes current_task through a runtime proxy.
+task_state = cast(Task, current_task)
 
-# Broadcastify credentials from environment
-# BROADCASTIFY_USERNAME = settings.BROADCASTIFY_USERNAME
-# BROADCASTIFY_PASSWORD = settings.BROADCASTIFY_PASSWORD
-BROADCASTIFY_USERNAME = "chris@waitingforthefuture.org"
-BROADCASTIFY_PASSWORD = "qjt4KRC_mem4rqu8brg"
-logger.info(f"Using {BROADCASTIFY_USERNAME} / {BROADCASTIFY_PASSWORD}")
+# Optional credentials come exclusively from settings; never log their values.
 BROADCASTIFY_BASE_URL = "https://www.broadcastify.com"
 PHOENIX_PD_FEED_ID = "12145"
 
@@ -56,6 +49,11 @@ def download_broadcastify_archives(
     Returns:
         Dictionary with download results
     """
+    if not settings.BROADCASTIFY_USERNAME or not settings.BROADCASTIFY_PASSWORD:
+        raise ValueError(
+            "Broadcastify credentials must be configured before downloading archives"
+        )
+
     session = requests.Session()
     session.headers.update(
         {
@@ -74,7 +72,7 @@ def download_broadcastify_archives(
 
     try:
         # Update task state
-        current_task.update_state(
+        task_state.update_state(
             state="PROCESSING",
             meta={
                 "status": "Logging in to Broadcastify",
@@ -87,19 +85,19 @@ def download_broadcastify_archives(
         session.headers["Referer"] = f"{BROADCASTIFY_BASE_URL}/login"
         login_url = f"{BROADCASTIFY_BASE_URL}/login/"
         login_data = {
-            "username": BROADCASTIFY_USERNAME,  # Broadcastify uses 'username' field even for email
-            "password": BROADCASTIFY_PASSWORD,
+            "username": settings.BROADCASTIFY_USERNAME,
+            "password": settings.BROADCASTIFY_PASSWORD,
             "action": "auth",
             "redirect": "",
         }
-        logger.warning(f"Login data: {login_data}")
+        logger.info("Authenticating with Broadcastify")
 
         # Perform login
         response = session.post(login_url, data=login_data)
 
         # Check if login was successful
         if response.status_code != 200 or "failed=1" in response.url:
-            logger.error(f"Failed to login to Broadcastify - URL: {response.url}")
+            logger.error("Broadcastify authentication failed")
             raise Exception("Login failed - check credentials")
 
         # Verify we have session cookies
@@ -134,7 +132,7 @@ def download_broadcastify_archives(
             ajax_url = f"{BROADCASTIFY_BASE_URL}/archives/ajax.php"
             params = {"feedId": feed_id, "date": date_str}
 
-            current_task.update_state(
+            task_state.update_state(
                 state="PROCESSING",
                 meta={
                     "status": f"Checking archives for {date_str}",
@@ -260,7 +258,7 @@ def download_broadcastify_archives(
             current_date -= timedelta(days=1)
 
         # Final state update
-        current_task.update_state(
+        task_state.update_state(
             state="SUCCESS",
             meta={
                 "status": "Completed",
@@ -282,7 +280,7 @@ def download_broadcastify_archives(
     except Exception as exc:
         logger.error(f"Broadcastify download task failed: {str(exc)}", exc_info=True)
 
-        current_task.update_state(
+        task_state.update_state(
             state="FAILURE",
             meta={
                 "status": "failed",

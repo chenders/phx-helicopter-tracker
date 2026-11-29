@@ -11,11 +11,25 @@
 #
 set -uo pipefail
 
-PROJECT_DIR="/home/phx/phx-helicopter-tracker"
+PROJECT_DIR="${PROJECT_DIR:-/home/phx/phx-helicopter-tracker}"
+# Resolve once before deriving output paths (including relative overrides).
+PROJECT_DIR=$(CDPATH= cd -- "$PROJECT_DIR" && pwd -P) || {
+        echo "ERROR: cannot resolve project directory" >&2
+        exit 1
+}
 BACKUP_DIR="${PROJECT_DIR}/backups"
 DB_NAME="phoenix_helicopters"
 DB_USER="postgres"
-COMPOSE="docker compose -f ${PROJECT_DIR}/docker-compose.yml"
+# Locate the running service by Compose labels without parsing application config.
+# Directory identity is required; an explicit project name adds a restriction.
+DISCOVERY_FILTERS=(
+        --filter "label=com.docker.compose.project.working_dir=${PROJECT_DIR}"
+        --filter "label=com.docker.compose.service=db"
+        --filter "label=com.docker.compose.oneoff=False"
+)
+if [ -n "${COMPOSE_PROJECT_NAME:-}" ]; then
+        DISCOVERY_FILTERS+=(--filter "label=com.docker.compose.project=${COMPOSE_PROJECT_NAME}")
+fi
 TIMESTAMP=$(date +%Y%m%d_%H%M%S)
 FINAL="${BACKUP_DIR}/phx_helicopters_backup_${TIMESTAMP}.sql.gz"
 TMP="${BACKUP_DIR}/.backup_${TIMESTAMP}.sql.gz.partial"
@@ -24,7 +38,10 @@ RETENTION_DAYS=28
 
 log() { echo "[$(date)] $*" | tee -a "$LOG_FILE"; }
 
-cd "$PROJECT_DIR" || { log "ERROR: cannot cd to $PROJECT_DIR"; exit 1; }
+cd "$PROJECT_DIR" || {
+        log "ERROR: cannot cd to $PROJECT_DIR"
+        exit 1
+}
 mkdir -p "$BACKUP_DIR"
 
 # Always remove the temp partial, whether we succeed or fail.
@@ -32,31 +49,41 @@ trap 'rm -f "$TMP"' EXIT
 
 log "Starting database backup -> $(basename "$FINAL")"
 
+# Fail closed if discovery is unavailable or ambiguous; never choose another DB.
+if ! DB_CONTAINER=$(docker ps --no-trunc "${DISCOVERY_FILTERS[@]}" --format '{{.ID}}'); then
+        log "ERROR: cannot discover database container; skipping backup."
+        exit 1
+fi
+if [[ ! "$DB_CONTAINER" =~ ^[a-f0-9]{64}$ ]]; then
+        log "ERROR: expected exactly one running database container; skipping backup."
+        exit 1
+fi
+
 # Don't even try if the database isn't accepting connections (the old failure mode).
-if ! $COMPOSE exec -T db pg_isready -U "$DB_USER" >/dev/null 2>&1; then
-    log "ERROR: db is not ready (service down?); skipping backup, no partial written."
-    exit 1
+if ! docker exec "$DB_CONTAINER" pg_isready -U "$DB_USER" >/dev/null 2>&1; then
+        log "ERROR: db is not ready (service down?); skipping backup, no partial written."
+        exit 1
 fi
 
 # Dump straight into a gzipped temp file. pipefail makes a pg_dump failure fail here.
-if ! $COMPOSE exec -T db pg_dump -U "$DB_USER" "$DB_NAME" 2>>"$LOG_FILE" | gzip > "$TMP"; then
-    log "ERROR: pg_dump failed; partial discarded."
-    exit 1
+if ! docker exec "$DB_CONTAINER" pg_dump -U "$DB_USER" "$DB_NAME" 2>>"$LOG_FILE" | gzip >"$TMP"; then
+        log "ERROR: pg_dump failed; partial discarded."
+        exit 1
 fi
 
 # A header-only / empty dump compresses to well under 1 KB.
 SIZE=$(stat -c %s "$TMP" 2>/dev/null || echo 0)
 if [ "$SIZE" -lt 1024 ]; then
-    log "ERROR: backup suspiciously small (${SIZE} bytes); discarded."
-    exit 1
+        log "ERROR: backup suspiciously small (${SIZE} bytes); discarded."
+        exit 1
 fi
 
 # Sanity check: must contain schema.
 TABLES=$(zcat "$TMP" | grep -c "^CREATE TABLE" || true)
 COPIES=$(zcat "$TMP" | grep -c "^COPY " || true)
 if [ "${TABLES:-0}" -lt 1 ]; then
-    log "ERROR: no CREATE TABLE statements in dump; discarded."
-    exit 1
+        log "ERROR: no CREATE TABLE statements in dump; discarded."
+        exit 1
 fi
 
 # Promote atomically only after all checks pass.

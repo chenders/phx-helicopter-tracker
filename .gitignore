@@ -1,10 +1,16 @@
 .idea
 .env
+.env.*
+!.env.example
+.venv/
+venv/
+*.htpasswd
 __pycache__
 .DS_Store
 .csv
 .geojson
 backups
+.security-private/
 phx_helicopters.sql
 # Frontend
 frontend/node_modules/

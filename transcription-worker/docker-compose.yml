@@ -6,7 +6,7 @@ services:
     environment:
       POSTGRES_DB: phoenix_helicopters
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
       POSTGRES_HOST_AUTH_METHOD: "md5"
     ports:
       - "5433:5432"
@@ -54,10 +54,10 @@ services:
     ports:
       - "8001:9000"
     environment:
-      - DATABASE_URL=postgresql://postgres:postgres@db:5432/phoenix_helicopters
+      - DATABASE_URL=${DOCKER_DATABASE_URL:?Set DOCKER_DATABASE_URL}
       - REDIS_URL=redis://redis:6379
       - GOOGLE_MAPS_API_KEY=${GOOGLE_MAPS_API_KEY}
-      - SECRET_KEY=${SECRET_KEY:-dev_secret_key_change_in_production}
+      - SECRET_KEY=${SECRET_KEY:?Set a randomly generated SECRET_KEY}
       - FR24_API_KEY_SANDBOX=${FR24_API_KEY_SANDBOX}
       - FR24_API_KEY_PRODUCTION=${FR24_API_KEY_PRODUCTION}
       - FR24_API_ENVIRONMENT=${FR24_API_ENVIRONMENT}
@@ -81,9 +81,9 @@ services:
       context: ./backend
       dockerfile: Dockerfile
     environment:
-      - DATABASE_URL=postgresql://postgres:postgres@db:5432/phoenix_helicopters
+      - DATABASE_URL=${DOCKER_DATABASE_URL:?Set DOCKER_DATABASE_URL}
       - REDIS_URL=redis://redis:6379
-      - SECRET_KEY=${SECRET_KEY:-dev_secret_key_change_in_production}
+      - SECRET_KEY=${SECRET_KEY:?Set a randomly generated SECRET_KEY}
       - FR24_API_KEY_SANDBOX=${FR24_API_KEY_SANDBOX}
       - FR24_API_KEY_PRODUCTION=${FR24_API_KEY_PRODUCTION}
       - FR24_API_ENVIRONMENT=${FR24_API_ENVIRONMENT}
@@ -108,9 +108,9 @@ services:
       context: ./backend
       dockerfile: Dockerfile
     environment:
-      - DATABASE_URL=postgresql://postgres:postgres@db:5432/phoenix_helicopters
+      - DATABASE_URL=${DOCKER_DATABASE_URL:?Set DOCKER_DATABASE_URL}
       - REDIS_URL=redis://redis:6379
-      - SECRET_KEY=${SECRET_KEY:-dev_secret_key_change_in_production}
+      - SECRET_KEY=${SECRET_KEY:?Set a randomly generated SECRET_KEY}
       - FR24_API_KEY_SANDBOX=${FR24_API_KEY_SANDBOX}
       - FR24_API_KEY_PRODUCTION=${FR24_API_KEY_PRODUCTION}
       - FR24_API_ENVIRONMENT=${FR24_API_ENVIRONMENT}
@@ -136,9 +136,9 @@ services:
     ports:
       - "5555:5555"
     environment:
-      - DATABASE_URL=postgresql://postgres:postgres@db:5432/phoenix_helicopters
+      - DATABASE_URL=${DOCKER_DATABASE_URL:?Set DOCKER_DATABASE_URL}
       - REDIS_URL=redis://redis:6379
-      - SECRET_KEY=${SECRET_KEY:-dev_secret_key_change_in_production}
+      - SECRET_KEY=${SECRET_KEY:?Set a randomly generated SECRET_KEY}
       - FLOWER_UNAUTHENTICATED_API=${FLOWER_UNAUTHENTICATED_API:-false}
       - PYTHONDONTWRITEBYTECODE=1
       - PYTHONUNBUFFERED=1
@@ -161,6 +161,7 @@ services:
         - NODE_ENV=development
         - VITE_GOOGLE_MAPS_API_KEY=${GOOGLE_MAPS_API_KEY}
         - VITE_GOOGLE_TILES_API_KEY=${GOOGLE_TILES_API_KEY}
+        - VITE_CESIUM_API_KEY=${VITE_CESIUM_API_KEY:-}
     ports:
       - "3000:3000"
     environment:
@@ -168,6 +169,7 @@ services:
       # - REACT_APP_API_URL=http://${APP_HOSTNAME:-localhost}:9080
       - VITE_GOOGLE_MAPS_API_KEY=${GOOGLE_MAPS_API_KEY}
       - VITE_GOOGLE_TILES_API_KEY=${GOOGLE_TILES_API_KEY}
+      - VITE_CESIUM_API_KEY=${VITE_CESIUM_API_KEY:-}
       - NODE_ENV=development
     volumes:
       - ./frontend:/app

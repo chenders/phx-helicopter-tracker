@@ -1,7 +1,11 @@
 # Comprehensive Surveillance Flight Analysis
-## Phoenix Police Helicopters Near 1434 E Rose Ln, Phoenix, AZ 85014
+## Phoenix Police Helicopters Near a Private Residential Target
 
-**Target Location:** 33.4942°N, 112.0556°W  
+> Public redacted derivative: the original report is preserved privately with a
+> SHA-256 evidence manifest. Target details are withheld; analytical values below
+> are unchanged. This copy is not the unmodified original exhibit.
+
+**Target Location:** [withheld from public copy]
 **Analysis Radius:** 0.5 miles (2,640 feet)  
 **Report Generated:** 2025-11-05
 
@@ -1316,7 +1320,7 @@ For maximum legal impact, create:
 - GPS position data (latitude, longitude, altitude, speed, heading)
 
 ### Analysis Parameters
-- Target: 33.4942°N, 112.0556°W (1434 E Rose Ln, Phoenix, AZ 85014)
+- Target: [address and precise coordinates withheld from public copy]
 - Radius: 0.5 miles (2,640 feet)
 - Pre-entry window: 5 minutes (300 seconds)
 - Phoenix elevation: ~1,100 feet MSL

@@ -7,15 +7,12 @@
 
 ## Background
 
-My brother lives in Phoenix, AZ and spends a lot of time in his backyard. For
-years now, he has noticed that police helicopters regularly, without any seeming
-emergency or reason, fly over his neighborhood (including his yard) in what
-appears to be purely surveillance. One night, he was in his backyard and a
-helicopter stopped, shined a light on him, then moved on.
-
-My brother is also a lawyer, and that seems to have been his tipping point for
-filing a lawsuit against the city in an attempt to get them to stop surveilling
-Phoenix residents for no good reason. The police have also done things like the
+A Phoenix resident reported repeated helicopter overflights and an incident
+involving a spotlight while in a private yard. Personal relationships and
+occupation are withheld from this public derivative; the original narrative is
+preserved privately with a SHA-256 manifest. These are reported observations,
+not independently verified findings. The project supports investigation of
+these reports and potential legal challenges. The police have also done things like the
 ["Alex" skywriting stunt][alex] — flying for roughly two hours to spell a name
 with their flight path — which shows a blatant disregard for professionalism. In
 a city the size of Phoenix, it seems impossible there weren't legitimate calls
@@ -25,8 +22,8 @@ for that helicopter's assistance denied during the stunt.
 
 ### The issue we're trying to solve
 
-To jump-start the information-collecting process for this upcoming lawsuit, he
-needs as much data as he can get about the police department helicopters — their
+To support information collection for a potential lawsuit, the project seeks
+data about the police department helicopters — their
 routes, communications, cost per flight, how they decide where to go, etc. Most
 of this is theoretically attainable via discovery during the lawsuit, but it
 would be ideal to find as much as possible beforehand from public sources.

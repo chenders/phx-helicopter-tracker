@@ -7,6 +7,7 @@ export default defineConfig({
   plugins: [react()],
   test: {
     globals: true,
+    include: ['src/**/*.test.{ts,tsx}'],
     environment: 'jsdom',
     setupFiles: ['./src/__tests__/setup.ts'],
     css: true,
@@ -20,14 +21,10 @@ export default defineConfig({
         'src/main.tsx',
         'src/vite-env.d.ts'
       ],
-      thresholds: {
-        global: {
-          branches: 80,
-          functions: 80,
-          lines: 80,
-          statements: 80
-        }
-      }
+      branches: 80,
+      functions: 80,
+      lines: 80,
+      statements: 80
     }
   },
   resolve: {

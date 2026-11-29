@@ -131,6 +131,21 @@ Organized by the Review Priorities in `.github/copilot-instructions.md`.
 - Credentials, tokens, or API keys committed; `.env` files staged; secrets or PII written to
   logs (even at DEBUG). Log presence/length, not values.
 
+### Credential and privacy prevention
+
+- Never hardcode credential fallbacks or log login payloads. Require explicit database
+  configuration and random signing secrets; browser-visible tokens need provider restrictions.
+- Stage new files by name, then run `python3 scripts/check_secrets.py` (Gitleaks required)
+  before committing; it scans exact index blobs. Run `--source checkout` on HEAD before push
+  and in CI. Fail closed without printing source on parse errors. Source cleanup is not rotation.
+- Keep private credential bundles and redaction originals outside container-mounted backup
+  trees. Test completed environment templates and migration imports when requiring new settings.
+- Preserve originals with `scripts/evidence_manifest.py` before making public redacted
+  derivatives. Never rewrite shared history or mutate evidence as incidental cleanup.
+
+- All synthetic Git tests must share an isolation fixture that clears inherited `GIT_*`
+  routing/configuration and disables signing/hooks; test it under hostile Git variables.
+
 ## Output format
 
 For each file with findings:

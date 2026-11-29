@@ -1,6 +1,5 @@
 from logging.config import fileConfig
 import sys
-import os
 from pathlib import Path
 
 from sqlalchemy import engine_from_config
@@ -13,9 +12,10 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 
 # Import the Base and all models
 from app.models import Base
+from app.core.config import settings
 
 # Import all models to ensure they're registered with Base
-from app.models import (
+from app.models import (  # noqa: F401 — imports register model metadata
     Aircraft,
     FlightLog,
     FlightPosition,
@@ -72,8 +72,7 @@ def run_migrations_offline() -> None:
     script output.
 
     """
-    # Use DATABASE_URL from environment if available
-    url = os.getenv("DATABASE_URL") or config.get_main_option("sqlalchemy.url")
+    url = settings.DATABASE_URL
     context.configure(
         url=url,
         target_metadata=target_metadata,
@@ -93,10 +92,9 @@ def run_migrations_online() -> None:
     and associate a connection with the context.
 
     """
-    # Use DATABASE_URL from environment if available
-    database_url = os.getenv("DATABASE_URL")
-    if database_url:
-        config.set_main_option("sqlalchemy.url", database_url)
+    database_url = settings.DATABASE_URL
+    # ConfigParser treats percent signs as interpolation markers.
+    config.set_main_option("sqlalchemy.url", database_url.replace("%", "%%"))
 
     connectable = engine_from_config(
         config.get_section(config.config_ini_section, {}),

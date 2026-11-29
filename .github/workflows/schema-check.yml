@@ -4,7 +4,9 @@ on:
   pull_request:
     paths:
       - 'backend/app/models/**'
-      - 'backend/alembic/versions/**'
+      - 'backend/alembic/**'
+      - 'backend/app/core/config.py'
+      - '.github/workflows/schema-check.yml'
   push:
     branches: [main, dev]
 
@@ -41,6 +43,14 @@ jobs:
           # The API/tests/migrations don't transcribe; the worker installs them.
           grep -ivE 'openai-whisper|faster-whisper' requirements.txt > "$RUNNER_TEMP/reqs-ci.txt"
           pip install -r "$RUNNER_TEMP/reqs-ci.txt"
+
+      - name: Generate ephemeral signing secret for model imports
+        run: |
+          python - <<'PY'
+          import os, secrets
+          with open(os.environ['GITHUB_ENV'], 'a') as output:
+              output.write('SECRET_KEY=' + secrets.token_urlsafe(48) + '\n')
+          PY
 
       - name: Run Alembic migrations
         env:
